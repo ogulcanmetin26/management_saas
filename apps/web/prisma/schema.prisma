@@ -1,0 +1,500 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// =============================================
+// ENUM'LAR
+// =============================================
+
+enum AbonelikPlani {
+  ucretsiz
+  temel
+  profesyonel
+  kurumsal
+}
+
+enum KullaniciRolu {
+  super_admin
+  isletme_sahibi
+  suru_yoneticisi
+  veteriner
+  calisan
+}
+
+enum HayvanCinsiyet {
+  disi
+  erkek
+}
+
+enum HayvanDurum {
+  aktif
+  pasif
+  kuruda
+  gebe
+  hasta
+  satildi
+  oldu
+}
+
+enum HayvanGirisTipi {
+  dogum
+  satin_alma
+  transfer
+}
+
+enum HayvanCikisTipi {
+  satis
+  kasap
+  olum
+  transfer
+}
+
+enum BolmeTipi {
+  laktasyon
+  kuru
+  duve
+  buzagi
+  hasta
+  tohumlama
+  genel
+}
+
+enum SagimSirasi {
+  sabah
+  ogle
+  aksam
+  gece
+}
+
+enum SaglikKayitTipi {
+  muayene
+  asi
+  ilac
+  ameliyat
+  lab_sonucu
+  gozlem
+}
+
+enum AsiDurum {
+  planli
+  tamamlandi
+  atildi
+}
+
+enum UremeOlayTipi {
+  kizginlik
+  tohumlama
+  gebelik_kontrolu
+  dogum
+  kuru_cikisi
+  kuruya_alma
+}
+
+enum TohulmalamaYontemi {
+  dogal
+  yapay_tohumlama
+  embriyo
+}
+
+enum GebelikSonucu {
+  gebe
+  gebe_degil
+  belirsiz
+}
+
+enum UyariTipi {
+  kizginlik
+  hastalik_riski
+  dusuk_verim
+  dogum_yaklasimi
+  asi_zamani
+  kuruda_kalma
+  somatik_hucre
+  yetersiz_beslenme
+  anomali
+}
+
+enum UyariOncelik {
+  dusuk
+  orta
+  yuksek
+  kritik
+}
+
+enum UyariDurum {
+  aktif
+  okundu
+  cozuldu
+  yoksayildi
+}
+
+enum BildirimKanal {
+  uygulama
+  email
+  sms
+  push
+}
+
+enum BildirimDurum {
+  gonderildi
+  basarisiz
+  okundu
+}
+
+enum YemTipi {
+  kaba
+  kesif
+  mineral
+  karma
+}
+
+enum AiModelAdi {
+  kizginlik_tespit
+  mastitis_riski
+  dogum_tahmini
+  verim_anomali
+  genel_saglik
+}
+
+// =============================================
+// MODELLER
+// =============================================
+
+model Isletme {
+  id               String        @id @default(uuid())
+  ad               String
+  vergiNo          String?       @unique @map("vergi_no")
+  il               String?
+  ilce             String?
+  adres            String?
+  telefon          String?
+  email            String?
+  logoUrl          String?       @map("logo_url")
+  abonelikPlani    AbonelikPlani @default(ucretsiz) @map("abonelik_plani")
+  abonelikBitis    DateTime?     @map("abonelik_bitis") @db.Date
+  aktif            Boolean       @default(true)
+  olusturmaTarihi  DateTime      @default(now()) @map("olusturma_tarihi")
+  guncellemeTarihi DateTime      @updatedAt @map("guncelleme_tarihi")
+
+  kullanicilar      Kullanici[]
+  hayvanlar         Hayvan[]
+  bolmeler          Bolme[]
+  sagimKayitlari    SagimKaydi[]
+  saglikKayitlari   SaglikKaydi[]
+  asiTakvimi        AsiTakvim[]
+  uremeKayitlari    UremeKaydi[]
+  aiTahminleri      AiTahmini[]
+  uyarilar          Uyari[]
+  yemStogu          YemStogu[]
+  beslenmeKayitlari BeslenmeKaydi[]
+
+  @@map("isletmeler")
+}
+
+model Kullanici {
+  id               String        @id @default(uuid())
+  isletmeId        String?       @map("isletme_id")
+  ad               String
+  soyad            String
+  email            String        @unique
+  sifreHash        String        @map("sifre_hash")
+  rol              KullaniciRolu @default(calisan)
+  telefon          String?
+  profilFotoUrl    String?       @map("profil_foto_url")
+  sonGiris         DateTime?     @map("son_giris")
+  aktif            Boolean       @default(true)
+  emailDogrulanmis Boolean       @default(false) @map("email_dogrulanmis")
+  olusturmaTarihi  DateTime      @default(now()) @map("olusturma_tarihi")
+  guncellemeTarihi DateTime      @updatedAt @map("guncelleme_tarihi")
+
+  isletme              Isletme?          @relation(fields: [isletmeId], references: [id], onDelete: Cascade)
+  sagimKayitlari       SagimKaydi[]
+  saglikKayitlariVet   SaglikKaydi[]     @relation("veteriner")
+  asiTakvimiVet        AsiTakvim[]       @relation("veteriner")
+  uremeKayitlariVet    UremeKaydi[]      @relation("veteriner")
+  cozduguUyarilar      Uyari[]
+  bildirimLoglari      BildirimLogu[]
+  bildirimTercihi      BildirimTercihi?
+  beslenmeKayitlari    BeslenmeKaydi[]
+
+  @@map("kullanicilar")
+}
+
+model Bolme {
+  id              String    @id @default(uuid())
+  isletmeId       String    @map("isletme_id")
+  ad              String
+  kapasite        Int?
+  tip             BolmeTipi @default(genel)
+  aciklama        String?
+  aktif           Boolean   @default(true)
+  olusturmaTarihi DateTime  @default(now()) @map("olusturma_tarihi")
+
+  isletme           Isletme         @relation(fields: [isletmeId], references: [id], onDelete: Cascade)
+  hayvanlar         Hayvan[]
+  beslenmeKayitlari BeslenmeKaydi[]
+
+  @@map("bolmeler")
+}
+
+model Hayvan {
+  id               String           @id @default(uuid())
+  isletmeId        String           @map("isletme_id")
+  bolmeId          String?          @map("bolme_id")
+  kupeNo           String           @map("kupe_no")
+  rfidNo           String?          @map("rfid_no")
+  isim             String?
+  cinsiyet         HayvanCinsiyet   @default(disi)
+  irk              String?
+  renk             String?
+  dogumTarihi      DateTime?        @map("dogum_tarihi") @db.Date
+  anneId           String?          @map("anne_id")
+  babaKupeNo       String?          @map("baba_kupe_no")
+  girisTarihi      DateTime?        @map("giris_tarihi") @db.Date
+  girisTipi        HayvanGirisTipi? @map("giris_tipi")
+  cikisTarihi      DateTime?        @map("cikis_tarihi") @db.Date
+  cikisTipi        HayvanCikisTipi? @map("cikis_tipi")
+  durum            HayvanDurum      @default(aktif)
+  vucutKondisyon   Decimal?         @map("vucut_kondisyon") @db.Decimal(3, 1)
+  canliAgirlik     Decimal?         @map("canli_agirlik") @db.Decimal(6, 1)
+  notlar           String?
+  aktif            Boolean          @default(true)
+  olusturmaTarihi  DateTime         @default(now()) @map("olusturma_tarihi")
+  guncellemeTarihi DateTime         @updatedAt @map("guncelleme_tarihi")
+
+  isletme           Isletme         @relation(fields: [isletmeId], references: [id], onDelete: Cascade)
+  bolme             Bolme?          @relation(fields: [bolmeId], references: [id], onDelete: SetNull)
+  anne              Hayvan?         @relation("AnneYavru", fields: [anneId], references: [id], onDelete: SetNull)
+  yavrular          Hayvan[]        @relation("AnneYavru")
+  sagimKayitlari    SagimKaydi[]
+  saglikKayitlari   SaglikKaydi[]
+  asiTakvimi        AsiTakvim[]
+  uremeKayitlari    UremeKaydi[]
+  aiTahminleri      AiTahmini[]
+  uyarilar          Uyari[]
+  beslenmeKayitlari BeslenmeKaydi[]
+
+  @@unique([isletmeId, kupeNo])
+  @@map("hayvanlar")
+}
+
+model SagimKaydi {
+  id              String      @id @default(uuid())
+  hayvanId        String      @map("hayvan_id")
+  isletmeId       String      @map("isletme_id")
+  sagimTarihi     DateTime    @map("sagim_tarihi") @db.Date
+  sagimSaati      DateTime?   @map("sagim_saati") @db.Time
+  sira            SagimSirasi?
+  miktarKg        Decimal     @map("miktar_kg") @db.Decimal(6, 2)
+  yagOrani        Decimal?    @map("yag_orani") @db.Decimal(4, 2)
+  proteinOrani    Decimal?    @map("protein_orani") @db.Decimal(4, 2)
+  somatikHucre    Int?        @map("somatik_hucre")
+  iletkenlik      Decimal?    @db.Decimal(5, 2)
+  sicaklik        Decimal?    @db.Decimal(4, 1)
+  kaydedenId      String?     @map("kaydeden_id")
+  olusturmaTarihi DateTime    @default(now()) @map("olusturma_tarihi")
+
+  hayvan   Hayvan     @relation(fields: [hayvanId], references: [id], onDelete: Cascade)
+  isletme  Isletme    @relation(fields: [isletmeId], references: [id], onDelete: Cascade)
+  kaydeden Kullanici? @relation(fields: [kaydedenId], references: [id], onDelete: SetNull)
+
+  @@index([hayvanId, sagimTarihi(sort: Desc)])
+  @@index([isletmeId, sagimTarihi(sort: Desc)])
+  @@map("sagim_kayitlari")
+}
+
+model SaglikKaydi {
+  id             String          @id @default(uuid())
+  hayvanId       String          @map("hayvan_id")
+  isletmeId      String          @map("isletme_id")
+  kayitTarihi    DateTime        @map("kayit_tarihi") @db.Date
+  kayitTipi      SaglikKayitTipi @map("kayit_tipi")
+  tani           String?
+  tedavi         String?
+  ilacAdi        String?         @map("ilac_adi")
+  ilacDozu       String?         @map("ilac_dozu")
+  ilacSuresiGun  Int?            @map("ilac_suresi_gun")
+  sutBeklemeGun  Int?            @map("sut_bekleme_gun")
+  etBeklemeGun   Int?            @map("et_bekleme_gun")
+  veterinerId    String?         @map("veteriner_id")
+  maliyet        Decimal?        @db.Decimal(10, 2)
+  notlar         String?
+  ekDosyaUrl     String?         @map("ek_dosya_url")
+  olusturmaTarihi DateTime       @default(now()) @map("olusturma_tarihi")
+
+  hayvan     Hayvan     @relation(fields: [hayvanId], references: [id], onDelete: Cascade)
+  isletme    Isletme    @relation(fields: [isletmeId], references: [id], onDelete: Cascade)
+  veteriner  Kullanici? @relation("veteriner", fields: [veterinerId], references: [id], onDelete: SetNull)
+
+  @@index([hayvanId, kayitTarihi(sort: Desc)])
+  @@map("saglik_kayitlari")
+}
+
+model AsiTakvim {
+  id              String    @id @default(uuid())
+  isletmeId       String    @map("isletme_id")
+  hayvanId        String?   @map("hayvan_id")
+  asiAdi          String    @map("asi_adi")
+  planlananTarih  DateTime  @map("planlanan_tarih") @db.Date
+  uygulananTarih  DateTime? @map("uygulanan_tarih") @db.Date
+  durum           AsiDurum  @default(planli)
+  veterinerId     String?   @map("veteriner_id")
+  notlar          String?
+  olusturmaTarihi DateTime  @default(now()) @map("olusturma_tarihi")
+
+  isletme   Isletme    @relation(fields: [isletmeId], references: [id], onDelete: Cascade)
+  hayvan    Hayvan?    @relation(fields: [hayvanId], references: [id], onDelete: Cascade)
+  veteriner Kullanici? @relation("veteriner", fields: [veterinerId], references: [id], onDelete: SetNull)
+
+  @@map("asi_takvimi")
+}
+
+model UremeKaydi {
+  id                   String              @id @default(uuid())
+  hayvanId             String              @map("hayvan_id")
+  isletmeId            String              @map("isletme_id")
+  kayitTarihi          DateTime            @map("kayit_tarihi") @db.Date
+  olayTipi             UremeOlayTipi       @map("olay_tipi")
+  tohulmalamaYontemi   TohulmalamaYontemi? @map("tohumlama_yontemi")
+  bogaKupeNo           String?             @map("boga_kupe_no")
+  spermaKodu           String?             @map("sperma_kodu")
+  gebelikSonucu        GebelikSonucu?      @map("gebelik_sonucu")
+  tahminiDogumTarihi   DateTime?           @map("tahmini_dogum_tarihi") @db.Date
+  gercekDogumTarihi    DateTime?           @map("gercek_dogum_tarihi") @db.Date
+  buzagiKupeNo         String?             @map("buzagi_kupe_no")
+  buzagiCinsiyeti      HayvanCinsiyet?     @map("buzagi_cinsiyeti")
+  buzagiAgirligi       Decimal?            @map("buzagi_agirligi") @db.Decimal(5, 1)
+  komplikasyon         String?
+  veterinerId          String?             @map("veteriner_id")
+  notlar               String?
+  olusturmaTarihi      DateTime            @default(now()) @map("olusturma_tarihi")
+
+  hayvan    Hayvan     @relation(fields: [hayvanId], references: [id], onDelete: Cascade)
+  isletme   Isletme    @relation(fields: [isletmeId], references: [id], onDelete: Cascade)
+  veteriner Kullanici? @relation("veteriner", fields: [veterinerId], references: [id], onDelete: SetNull)
+
+  @@index([hayvanId, kayitTarihi(sort: Desc)])
+  @@map("ureme_kayitlari")
+}
+
+model AiTahmini {
+  id              String     @id @default(uuid())
+  hayvanId        String     @map("hayvan_id")
+  isletmeId       String     @map("isletme_id")
+  tahminTarihi    DateTime   @default(now()) @map("tahmin_tarihi")
+  modelAdi        AiModelAdi @map("model_adi")
+  skor            Decimal    @db.Decimal(5, 4)
+  detay           Json?
+  gerceklesti     Boolean?
+  olusturmaTarihi DateTime   @default(now()) @map("olusturma_tarihi")
+
+  hayvan   Hayvan  @relation(fields: [hayvanId], references: [id], onDelete: Cascade)
+  isletme  Isletme @relation(fields: [isletmeId], references: [id], onDelete: Cascade)
+  uyarilar Uyari[]
+
+  @@index([hayvanId, modelAdi, tahminTarihi(sort: Desc)])
+  @@index([isletmeId, tahminTarihi(sort: Desc)])
+  @@map("ai_tahminleri")
+}
+
+model Uyari {
+  id              String       @id @default(uuid())
+  isletmeId       String       @map("isletme_id")
+  hayvanId        String?      @map("hayvan_id")
+  tahminId        String?      @map("tahmin_id")
+  uyariTipi       UyariTipi    @map("uyari_tipi")
+  oncelik         UyariOncelik
+  baslik          String
+  aciklama        String?
+  aiSkoru         Decimal?     @map("ai_skoru") @db.Decimal(5, 4)
+  durum           UyariDurum   @default(aktif)
+  olusturmaTarihi DateTime     @default(now()) @map("olusturma_tarihi")
+  cozumTarihi     DateTime?    @map("cozum_tarihi")
+  cozumNotu       String?      @map("cozum_notu")
+  cozumYapanId    String?      @map("cozum_yapan_id")
+
+  isletme      Isletme        @relation(fields: [isletmeId], references: [id], onDelete: Cascade)
+  hayvan       Hayvan?        @relation(fields: [hayvanId], references: [id], onDelete: Cascade)
+  tahmin       AiTahmini?     @relation(fields: [tahminId], references: [id], onDelete: SetNull)
+  cozumYapan   Kullanici?     @relation(fields: [cozumYapanId], references: [id], onDelete: SetNull)
+  bildirimler  BildirimLogu[]
+
+  @@index([isletmeId, durum, olusturmaTarihi(sort: Desc)])
+  @@index([hayvanId, olusturmaTarihi(sort: Desc)])
+  @@map("uyarilar")
+}
+
+model BildirimLogu {
+  id             String        @id @default(uuid())
+  uyariId        String        @map("uyari_id")
+  kullaniciId    String        @map("kullanici_id")
+  kanal          BildirimKanal
+  gonderimTarihi DateTime      @default(now()) @map("gonderim_tarihi")
+  durum          BildirimDurum @default(gonderildi)
+  hataMesaji     String?       @map("hata_mesaji")
+
+  uyari     Uyari     @relation(fields: [uyariId], references: [id], onDelete: Cascade)
+  kullanici Kullanici @relation(fields: [kullaniciId], references: [id], onDelete: Cascade)
+
+  @@map("bildirim_loglari")
+}
+
+model BildirimTercihi {
+  id              String       @id @default(uuid())
+  kullaniciId     String       @unique @map("kullanici_id")
+  emailAktif      Boolean      @default(true) @map("email_aktif")
+  pushAktif       Boolean      @default(true) @map("push_aktif")
+  smsAktif        Boolean      @default(false) @map("sms_aktif")
+  sakinBaslangic  DateTime?    @map("sakin_baslangic") @db.Time
+  sakinBitis      DateTime?    @map("sakin_bitis") @db.Time
+  minOncelik      UyariOncelik @default(dusuk) @map("min_oncelik")
+  sakinMinOncelik UyariOncelik @default(kritik) @map("sakin_min_oncelik")
+
+  kullanici Kullanici @relation(fields: [kullaniciId], references: [id], onDelete: Cascade)
+
+  @@map("bildirim_tercihleri")
+}
+
+model YemStogu {
+  id            String   @id @default(uuid())
+  isletmeId     String   @map("isletme_id")
+  yemAdi        String   @map("yem_adi")
+  yemTipi       YemTipi  @map("yem_tipi")
+  miktarKg      Decimal  @default(0) @map("miktar_kg") @db.Decimal(10, 2)
+  birimFiyat    Decimal? @map("birim_fiyat") @db.Decimal(10, 2)
+  kritikStokKg  Decimal? @map("kritik_stok_kg") @db.Decimal(10, 2)
+  sonGuncelleme DateTime @default(now()) @map("son_guncelleme")
+  aktif         Boolean  @default(true)
+
+  isletme           Isletme         @relation(fields: [isletmeId], references: [id], onDelete: Cascade)
+  beslenmeKayitlari BeslenmeKaydi[]
+
+  @@unique([isletmeId, yemAdi])
+  @@map("yem_stogu")
+}
+
+model BeslenmeKaydi {
+  id              String   @id @default(uuid())
+  isletmeId       String   @map("isletme_id")
+  yemId           String   @map("yem_id")
+  bolmeId         String?  @map("bolme_id")
+  hayvanId        String?  @map("hayvan_id")
+  kayitTarihi     DateTime @map("kayit_tarihi") @db.Date
+  miktarKg        Decimal  @map("miktar_kg") @db.Decimal(8, 2)
+  kaydedenId      String?  @map("kaydeden_id")
+  olusturmaTarihi DateTime @default(now()) @map("olusturma_tarihi")
+
+  isletme  Isletme    @relation(fields: [isletmeId], references: [id], onDelete: Cascade)
+  yem      YemStogu   @relation(fields: [yemId], references: [id])
+  bolme    Bolme?     @relation(fields: [bolmeId], references: [id], onDelete: SetNull)
+  hayvan   Hayvan?    @relation(fields: [hayvanId], references: [id], onDelete: SetNull)
+  kaydeden Kullanici? @relation(fields: [kaydedenId], references: [id], onDelete: SetNull)
+
+  @@map("beslenme_kayitlari")
+}

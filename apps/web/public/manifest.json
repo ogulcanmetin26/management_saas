@@ -1,0 +1,22 @@
+{
+  "name": "Akıllı Sürü",
+  "short_name": "Akıllı Sürü",
+  "description": "Yapay zeka destekli süt sığırı sürü yönetim sistemi",
+  "start_url": "/panel",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#16a34a",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
