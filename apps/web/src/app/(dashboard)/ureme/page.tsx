@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { tarihFormat, gunFarki } from "@/lib/date-utils";
+import { UremeKaydiFormu } from "@/components/ureme/ureme-kaydi-formu";
 import { Heart, Baby, Calendar } from "lucide-react";
 
 export const metadata: Metadata = { title: "Üreme Yönetimi" };
@@ -38,7 +39,7 @@ export default async function UremeSayfasi() {
   const otuzGunSonra = new Date(bugun);
   otuzGunSonra.setDate(otuzGunSonra.getDate() + 30);
 
-  const [gebeHayvanlar, yaklasanDogumlar, sonKayitlar] = await Promise.all([
+  const [gebeHayvanlar, yaklasanDogumlar, sonKayitlar, disiFaktifHayvanlar] = await Promise.all([
     db.hayvan.findMany({
       where: { isletmeId, durum: "gebe", aktif: true },
       include: {
@@ -65,11 +66,18 @@ export default async function UremeSayfasi() {
       orderBy: { kayitTarihi: "desc" },
       take: 50,
     }),
+    db.hayvan.findMany({
+      where: { isletmeId, aktif: true, cinsiyet: "disi" },
+      select: { id: true, kupeNo: true, isim: true },
+      orderBy: { kupeNo: "asc" },
+    }),
   ]);
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Üreme Yönetimi" description="Kızgınlık, tohumlama ve doğum takibi" />
+      <PageHeader title="Üreme Yönetimi" description="Kızgınlık, tohumlama ve doğum takibi">
+        <UremeKaydiFormu hayvanlar={disiFaktifHayvanlar} />
+      </PageHeader>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
         <Card>

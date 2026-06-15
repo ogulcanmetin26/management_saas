@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { tarihFormat } from "@/lib/date-utils";
+import { AsiPlanFormu } from "@/components/saglik/asi-plan-formu";
+import { AsiTamamlaButonu } from "@/components/saglik/asi-tamamla-butonu";
 import { Stethoscope, Syringe, AlertCircle } from "lucide-react";
 
 export const metadata: Metadata = { title: "Sağlık Yönetimi" };
@@ -36,7 +38,7 @@ export default async function SaglikSayfasi() {
   const yediGunSonra = new Date(bugun);
   yediGunSonra.setDate(yediGunSonra.getDate() + 7);
 
-  const [sonKayitlar, yaklasanAsilar, hastaHayvanlar] = await Promise.all([
+  const [sonKayitlar, yaklasanAsilar, hastaHayvanlar, aktifHayvanlar] = await Promise.all([
     db.saglikKaydi.findMany({
       where: { isletmeId, kayitTarihi: { gte: otuzGunOnce } },
       include: {
@@ -56,11 +58,18 @@ export default async function SaglikSayfasi() {
       select: { id: true, kupeNo: true, isim: true, irk: true },
       orderBy: { kupeNo: "asc" },
     }),
+    db.hayvan.findMany({
+      where: { isletmeId, aktif: true },
+      select: { id: true, kupeNo: true, isim: true },
+      orderBy: { kupeNo: "asc" },
+    }),
   ]);
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Sağlık Yönetimi" description="Muayene, aşı ve tedavi takibi" />
+      <PageHeader title="Sağlık Yönetimi" description="Muayene, aşı ve tedavi takibi">
+        <AsiPlanFormu hayvanlar={aktifHayvanlar} />
+      </PageHeader>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
         <Card>
@@ -160,11 +169,14 @@ export default async function SaglikSayfasi() {
                           </Link>
                         )}
                       </div>
-                      <div className="text-right">
-                        <div className="text-sm font-medium">{tarihFormat(a.planlananTarih)}</div>
-                        <Badge variant={new Date(a.planlananTarih) <= bugun ? "destructive" : "secondary"} className="text-xs">
-                          {new Date(a.planlananTarih) <= bugun ? "Gecikmiş" : "Planlandı"}
-                        </Badge>
+                      <div className="flex flex-col items-end gap-1">
+                        <div className="text-xs text-muted-foreground">{tarihFormat(a.planlananTarih)}</div>
+                        <div className="flex items-center gap-1.5">
+                          <Badge variant={new Date(a.planlananTarih) <= bugun ? "destructive" : "secondary"} className="text-xs">
+                            {new Date(a.planlananTarih) <= bugun ? "Gecikmiş" : "Planlandı"}
+                          </Badge>
+                          <AsiTamamlaButonu id={a.id} />
+                        </div>
                       </div>
                     </div>
                   ))}

@@ -53,3 +53,42 @@ export async function saglikKaydiEkle(formData: FormData) {
   revalidatePath(`/hayvanlar/${veri.hayvanId}`);
   revalidatePath("/saglik");
 }
+
+export async function asiPlanEkle(formData: FormData) {
+  const kullanici = await oturumAl();
+  izinKontrol(kullanici.rol, "saglik", "create");
+  const isletmeId = kullanici.isletmeId!;
+
+  const asiAdi = (formData.get("asiAdi") as string)?.trim();
+  const planlananTarih = formData.get("planlananTarih") as string;
+  const hayvanId = (formData.get("hayvanId") as string) || null;
+  const notlar = (formData.get("notlar") as string) || null;
+
+  if (!asiAdi || !planlananTarih) return { hata: "Aşı adı ve tarih zorunludur" };
+
+  await db.asiTakvim.create({
+    data: {
+      isletmeId,
+      asiAdi,
+      planlananTarih: new Date(planlananTarih),
+      hayvanId,
+      notlar,
+      veterinerId: kullanici.id,
+    },
+  });
+
+  revalidatePath("/saglik");
+  if (hayvanId) revalidatePath(`/hayvanlar/${hayvanId}`);
+}
+
+export async function asiTamamla(id: string) {
+  const kullanici = await oturumAl();
+  izinKontrol(kullanici.rol, "saglik", "update");
+
+  await db.asiTakvim.update({
+    where: { id, isletmeId: kullanici.isletmeId! },
+    data: { durum: "uygulandi", uygulananTarih: new Date() },
+  });
+
+  revalidatePath("/saglik");
+}

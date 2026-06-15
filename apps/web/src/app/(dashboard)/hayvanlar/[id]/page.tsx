@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SagimGirisFormu } from "@/components/sagim/sagim-giris-formu";
 import { SaglikKaydiFormu } from "@/components/saglik/saglik-kaydi-formu";
+import { UremeKaydiFormu } from "@/components/ureme/ureme-kaydi-formu";
 import { HAYVAN_DURUM_LABEL, SAGIM_SIRASI_LABEL } from "@/lib/constants";
 import { tarihFormat, tarihSaatFormat, gunFarki } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
@@ -267,6 +268,9 @@ export default async function HayvanDetaySayfasi({ params }: { params: Promise<{
 
         {/* Üreme */}
         <TabsContent value="ureme" className="mt-4">
+          <div className="flex justify-end">
+            <UremeKaydiFormu hayvanlar={[]} varsayilanHayvanId={id} butonLabel="Kayıt Ekle" />
+          </div>
           <Card>
             <CardHeader><CardTitle className="text-sm">Üreme Geçmişi</CardTitle></CardHeader>
             <CardContent>

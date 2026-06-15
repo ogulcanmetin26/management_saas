@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { tarihFormat } from "@/lib/date-utils";
 import { SAGIM_SIRASI_LABEL } from "@/lib/constants";
+import { TopluSagimFormu } from "@/components/sagim/toplu-sagim-formu";
 import { Milk, TrendingUp, TrendingDown } from "lucide-react";
 
 export const metadata: Metadata = { title: "Sağım Yönetimi" };
@@ -52,7 +53,9 @@ export default async function SagimSayfasi() {
       <PageHeader
         title="Sağım Yönetimi"
         description="Günlük sağım takibi ve kayıtları"
-      />
+      >
+        <TopluSagimFormu hayvanlar={hayvanlar} />
+      </PageHeader>
 
       {/* Özet kartlar */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">

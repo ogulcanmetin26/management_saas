@@ -48,6 +48,40 @@ export async function sagimKaydiEkle(formData: FormData) {
   revalidatePath("/panel");
 }
 
+export async function topluSagimKaydiEkle(formData: FormData) {
+  const kullanici = await oturumAl();
+  izinKontrol(kullanici.rol, "sagim", "create");
+  const isletmeId = kullanici.isletmeId!;
+
+  const sagimTarihi = new Date(formData.get("sagimTarihi") as string);
+  const sira = formData.get("sira") as "sabah" | "ogle" | "aksam" | "gece";
+
+  const kayitlar: Array<{
+    isletmeId: string;
+    hayvanId: string;
+    sagimTarihi: Date;
+    sira: "sabah" | "ogle" | "aksam" | "gece";
+    miktarKg: number;
+    kaydedenId: string;
+  }> = [];
+
+  for (const [key, value] of formData.entries()) {
+    if (!key.startsWith("miktar_") || !value || value === "") continue;
+    const hayvanId = key.replace("miktar_", "");
+    const miktar = parseFloat(value as string);
+    if (isNaN(miktar) || miktar <= 0) continue;
+    kayitlar.push({ isletmeId, hayvanId, sagimTarihi, sira, miktarKg: miktar, kaydedenId: kullanici.id });
+  }
+
+  if (kayitlar.length === 0) return { hata: "En az bir hayvan için miktar girin" };
+
+  await db.sagimKaydi.createMany({ data: kayitlar });
+
+  revalidatePath("/sagim");
+  revalidatePath("/panel");
+  return { basari: true, sayi: kayitlar.length };
+}
+
 export async function sagimKaydiSil(id: string, hayvanId: string) {
   const kullanici = await oturumAl();
   izinKontrol(kullanici.rol, "sagim", "delete");
